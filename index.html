@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,146 +13,134 @@
 <body>
 
   <header class="navbar">
-    <a class="logo" href="#">AVIO<span>.</span></a>
-
-    <nav>
-      <a href="#explore">Explore</a>
-      <a href="#categories">Categories</a>
-      <a href="#about">About</a>
-    </nav>
-
-    <a href="#explore" class="nav-button">Explore Places</a>
+    <a href="#welcome" class="brand">
+      <img src="avio.png" alt="AVIO logo">
+    </a>
+    <span class="header-location" id="headerLocation"></span>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="hero-content">
-        <span class="eyebrow">DISCOVER. EXPERIENCE. CELEBRATE.</span>
-        <h1>Find the perfect<br><span>place for every</span><br>moment.</h1>
-        <p>Discover hotels, wedding venues and beautiful spaces across India.</p>
 
-        <div class="search-box">
-          <div class="search-field">
-            <label>LOCATION</label>
-            <input id="locationInput" type="text" placeholder="Where are you going?">
+    <!-- LOCATION SCREEN -->
+    <section class="screen welcome-screen" id="welcomeScreen">
+      <div class="welcome-content">
+        <span class="eyebrow">WELCOME TO AVIO</span>
+        <h1>Find your perfect<br><span>place to stay.</span></h1>
+        <p class="intro">Discover hotels, wedding venues and celebration spaces around you.</p>
+
+        <div class="location-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">YOUR DESTINATION</span>
+              <h2>Where are you looking?</h2>
+            </div>
+            <span class="location-icon">⌖</span>
           </div>
-          <div class="search-field">
-            <label>PLACE TYPE</label>
-            <select id="categoryInput">
-              <option value="all">All places</option>
-              <option value="Hotel">Hotels</option>
-              <option value="Wedding Venue">Wedding venues</option>
-              <option value="Party Hall">Party halls</option>
-            </select>
+
+          <form id="locationForm">
+            <div class="field">
+              <label for="city">CITY</label>
+              <input id="city" name="city" placeholder="Enter your city" required>
+            </div>
+
+            <div class="two-fields">
+              <div class="field">
+                <label for="state">STATE</label>
+                <input id="state" name="state" placeholder="State" required>
+              </div>
+              <div class="field">
+                <label for="country">COUNTRY</label>
+                <input id="country" name="country" value="India" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="zip">ZIP / PIN CODE</label>
+              <input id="zip" name="zip" inputmode="numeric" maxlength="10" placeholder="Enter PIN code" required>
+            </div>
+
+            <button class="primary-button" type="submit">Explore Places <span>→</span></button>
+          </form>
+        </div>
+
+        <div class="owner-prompt">
+          <div>
+            <strong>Own a hotel or venue?</strong>
+            <p>Get discovered by customers on AVIO.</p>
           </div>
-          <button id="searchButton">Search Places</button>
+          <a class="owner-button" href="tel:7099847330">List Your Property ↗</a>
         </div>
       </div>
-      <div class="hero-decoration"></div>
     </section>
 
-    <section class="categories section" id="categories">
-      <div class="section-heading">
+    <!-- CUSTOMER DASHBOARD -->
+    <section class="screen dashboard-screen hidden" id="dashboardScreen">
+      <div class="dashboard-heading">
         <div>
-          <span class="eyebrow">EXPLORE YOUR OPTIONS</span>
-          <h2>Find your kind of place.</h2>
+          <span class="eyebrow">EXPLORE YOUR DESTINATION</span>
+          <h1>Find your <span>place.</span></h1>
+          <p id="dashboardLocation"></p>
+        </div>
+        <button class="change-location" id="changeLocation">Change location</button>
+      </div>
+
+      <div class="search-panel">
+        <input id="venueSearch" type="search" placeholder="Search hotels, venues or places...">
+        <button id="searchVenues">Search</button>
+      </div>
+
+      <div class="category-section">
+        <div class="section-heading">
+          <h2>Explore categories</h2>
+        </div>
+        <div class="category-list">
+          <button class="category active" data-filter="All">All places</button>
+          <button class="category" data-filter="Hotel">Hotels</button>
+          <button class="category" data-filter="Wedding Venue">Wedding venues</button>
+          <button class="category" data-filter="Party Hall">Party halls</button>
         </div>
       </div>
 
-      <div class="category-grid">
-        <button class="category-card" data-category="Hotel">
-          <span>01</span>
-          <h3>Hotels</h3>
-          <p>Stay somewhere special.</p>
-        </button>
-
-        <button class="category-card" data-category="Wedding Venue">
-          <span>02</span>
-          <h3>Wedding Venues</h3>
-          <p>Make moments memorable.</p>
-        </button>
-
-        <button class="category-card" data-category="Party Hall">
-          <span>03</span>
-          <h3>Party Halls</h3>
-          <p>Celebrate your way.</p>
-        </button>
-      </div>
-    </section>
-
-    <section class="section explore" id="explore">
-      <div class="section-heading">
+      <div class="section-heading listing-heading">
         <div>
-          <span class="eyebrow">DISCOVER PLACES</span>
-          <h2>Explore possibilities.</h2>
+          <span class="eyebrow">DISCOVER AROUND YOU</span>
+          <h2>Places to explore</h2>
         </div>
-        <span class="result-count" id="resultCount">3 places</span>
+        <span id="resultCount">0 places</span>
       </div>
 
-      <div class="venue-grid" id="venueGrid">
-        <article class="venue-card" data-category="Hotel" data-location="Silchar">
-          <div class="venue-image hotel-image">
-            <span class="image-label">HOTEL</span>
-          </div>
-          <div class="venue-info">
-            <div class="venue-meta">Silchar, Assam</div>
-            <h3>Premium Hotel Stay</h3>
-            <p>Comfortable stays for your journey.</p>
-            <button class="venue-button" data-name="Premium Hotel Stay">View Details ↗</button>
-          </div>
-        </article>
+      <div class="venue-grid" id="venueGrid"></div>
 
-        <article class="venue-card" data-category="Wedding Venue" data-location="Guwahati">
-          <div class="venue-image wedding-image">
-            <span class="image-label">WEDDING VENUE</span>
-          </div>
-          <div class="venue-info">
-            <div class="venue-meta">Guwahati, Assam</div>
-            <h3>Grand Celebration Space</h3>
-            <p>A beautiful setting for special days.</p>
-            <button class="venue-button" data-name="Grand Celebration Space">View Details ↗</button>
-          </div>
-        </article>
-
-        <article class="venue-card" data-category="Party Hall" data-location="Shillong">
-          <div class="venue-image party-image">
-            <span class="image-label">PARTY HALL</span>
-          </div>
-          <div class="venue-info">
-            <div class="venue-meta">Shillong, Meghalaya</div>
-            <h3>Modern Party Space</h3>
-            <p>Bring your celebrations to life.</p>
-            <button class="venue-button" data-name="Modern Party Space">View Details ↗</button>
-          </div>
-        </article>
+      <div class="empty-state hidden" id="emptyState">
+        <h3>No matching places found</h3>
+        <p>Try another search or category.</p>
       </div>
 
-      <p class="demo-note">Sample listings for website preview. Real venue listings coming soon.</p>
+      <div class="owner-banner">
+        <div>
+          <span class="eyebrow">PROPERTY OWNERS</span>
+          <h2>Make your property discoverable.</h2>
+          <p>Connect with AVIO to list your hotel or venue.</p>
+        </div>
+        <a href="tel:7099847330" class="primary-button">List Your Property ↗</a>
+      </div>
     </section>
 
-    <section class="about-section" id="about">
-      <span class="eyebrow">ONE PLATFORM. MANY POSSIBILITIES.</span>
-      <h2>Your next destination<br>starts with AVIO.</h2>
-      <p>Discover a place, send a booking request and connect with the venue.</p>
-      <a href="#explore" class="light-button">Start Exploring ↗</a>
+    <!-- VENUE DETAILS SCREEN -->
+    <section class="screen details-screen hidden" id="detailsScreen">
+      <button class="back-button" id="backToDashboard">← Back to places</button>
+      <div id="venueDetails"></div>
     </section>
+
   </main>
 
   <footer>
-    <a class="logo" href="#">AVIO<span>.</span></a>
+    <a href="#welcome" class="footer-brand">
+      <img src="avio.png" alt="AVIO">
+    </a>
     <p>Find Your Place.</p>
     <small>© 2026 AVIO. All rights reserved.</small>
   </footer>
-
-  <div class="modal" id="bookingModal">
-    <div class="modal-content">
-      <button class="close-modal" id="closeModal">×</button>
-      <span class="eyebrow">AVIO DISCOVERY</span>
-      <h2 id="modalTitle">Explore this place</h2>
-      <p>This is a sample listing. Booking requests will be available after the platform backend is connected.</p>
-      <button class="modal-action" id="modalOkay">Got it</button>
-    </div>
-  </div>
 
   <script src="script.js"></script>
 </body>
