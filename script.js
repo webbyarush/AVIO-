@@ -1,324 +1,621 @@
 
-const STORAGE_KEY = "avio_app_state";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-const welcomeScreen = document.getElementById("welcomeScreen");
-const dashboardScreen = document.getElementById("dashboardScreen");
-const detailsScreen = document.getElementById("detailsScreen");
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  getIdTokenResult
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-const locationForm = document.getElementById("locationForm");
-const venueGrid = document.getElementById("venueGrid");
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  getDoc,
+  doc,
+  query,
+  where,
+  orderBy,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-let appState = {
-  location: null,
-  screen: "welcome",
-  selectedVenue: null
+import {
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  deleteObject
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBAIQYOoVpe7wuImKF_2SW-eisJtEzcIiQ",
+  authDomain: "avio-bc964.firebaseapp.com",
+  projectId: "avio-bc964",
+  storageBucket: "avio-bc964.firebasestorage.app",
+  messagingSenderId: "707367006392",
+  appId: "1:707367006392:web:6037a78ba0a05b337dc44d"
 };
 
-let activeCategory = "All";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
 
-const sampleVenues = [
-  {
-    id: 1,
-    name: "Premium Hotel Stay",
-    category: "Hotel",
-    city: "Silchar",
-    description: "A sample hotel listing for comfortable stays and memorable journeys.",
-    image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1000"
-  },
-  {
-    id: 2,
-    name: "Grand Celebration Space",
-    category: "Wedding Venue",
-    city: "Silchar",
-    description: "A sample wedding venue listing for your special celebrations.",
-    image: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1000"
-  },
-  {
-    id: 3,
-    name: "Modern Party Space",
-    category: "Party Hall",
-    city: "Silchar",
-    description: "A sample party hall listing for birthdays and special occasions.",
-    image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=1000"
-  },
-  {
-    id: 4,
-    name: "City Comfort Hotel",
-    category: "Hotel",
-    city: "Guwahati",
-    description: "A sample hotel listing in Guwahati.",
-    image: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1000"
-  },
-  {
-    id: 5,
-    name: "Royal Wedding Space",
-    category: "Wedding Venue",
-    city: "Guwahati",
-    description: "A sample venue listing for wedding celebrations.",
-    image: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1000"
-  },
-  {
-    id: 6,
-    name: "Celebration Hall",
-    category: "Party Hall",
-    city: "Guwahati",
-    description: "A sample celebration hall listing.",
-    image: "https://images.unsplash.com/photo-1507504031003-b417219a0fde?w=1000"
-  }
+const $ = id => document.getElementById(id);
+
+const screens = [
+  "welcomeScreen", "dashboardScreen", "detailsScreen",
+  "ownerAuthScreen", "ownerDashboardScreen",
+  "adminAuthScreen", "adminDashboardScreen"
 ];
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+let currentScreen = "welcomeScreen";
+let selectedLocation = JSON.parse(localStorage.getItem("avioLocation") || "null");
+let currentFilter = "All";
+let venues = [];
+let selectedVenue = null;
+let authMode = "login";
+let currentUser = null;
+let isAdmin = false;
+let ownerVenueCache = [];
+
+function showScreen(id, save = true) {
+  currentScreen = id;
+  screens.forEach(screen => $(screen).classList.toggle("hidden", screen !== id));
+  if (save && id !== "ownerAuthScreen" && id !== "adminAuthScreen") {
+    localStorage.setItem("avioScreen", id);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function loadState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
+function clean(value) {
+  return String(value || "").trim();
+}
 
-      if (parsed && typeof parsed === "object") {
-        appState = {
-          location: parsed.location || null,
-          screen: parsed.screen || "welcome",
-          selectedVenue: parsed.selectedVenue || null
-        };
-      }
-    }
-  } catch (error) {
-    console.error("Could not restore AVIO state:", error);
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#039;"
+  })[char]);
+}
+
+function showMessage(id, message, error = false) {
+  $(id).textContent = message;
+  $(id).style.color = error ? "#ff6477" : "#62c4ff";
+}
+
+function locationMatches(venue) {
+  return selectedLocation &&
+    clean(venue.city).toLowerCase() === selectedLocation.city.toLowerCase();
+}
+
+function saveLocation(location) {
+  selectedLocation = location;
+  localStorage.setItem("avioLocation", JSON.stringify(location));
+  $("headerLocation").textContent = location.city + ", " + location.state;
+  $("dashboardLocation").textContent =
+    `${location.city}, ${location.state}, ${location.country} · ${location.zip}`;
+}
+
+function showPublicHome() {
+  if (selectedLocation) {
+    saveLocation(selectedLocation);
+    showScreen("dashboardScreen");
+    loadPublicVenues();
+  } else {
+    showScreen("welcomeScreen");
   }
 }
 
-function showScreen(screen) {
-  appState.screen = screen;
-  saveState();
-
-  welcomeScreen.classList.toggle("hidden", screen !== "welcome");
-  dashboardScreen.classList.toggle("hidden", screen !== "dashboard");
-  detailsScreen.classList.toggle("hidden", screen !== "details");
-
-  if (screen === "dashboard") {
-    renderVenues();
-  }
-
-  if (screen === "details") {
-    renderDetails();
-  }
-
-  window.scrollTo({ top: 0, behavior: "instant" });
-}
-
-function updateLocationDisplay() {
-  if (!appState.location) return;
-
-  const location = appState.location;
-
-  document.getElementById("headerLocation").textContent =
-    `${location.city}, ${location.state}`;
-
-  document.getElementById("dashboardLocation").textContent =
-    `${location.city}, ${location.state}, ${location.country} — ${location.zip}`;
-}
-
-locationForm.addEventListener("submit", event => {
+$("locationForm").addEventListener("submit", event => {
   event.preventDefault();
 
   const location = {
-    city: document.getElementById("city").value.trim(),
-    state: document.getElementById("state").value.trim(),
-    country: document.getElementById("country").value.trim(),
-    zip: document.getElementById("zip").value.trim()
+    city: clean($("city").value),
+    state: clean($("state").value),
+    country: clean($("country").value),
+    zip: clean($("zip").value)
   };
 
-  if (!location.city || !location.state || !location.country || !location.zip) {
-    alert("Please complete all location fields.");
-    return;
-  }
+  if (!Object.values(location).every(Boolean)) return;
 
-  appState.location = location;
-  appState.selectedVenue = null;
-
-  updateLocationDisplay();
-  showScreen("dashboard");
+  saveLocation(location);
+  showScreen("dashboardScreen");
+  loadPublicVenues();
 });
 
-function renderVenues() {
-  if (!appState.location) {
-    showScreen("welcome");
-    return;
+$("changeLocation").addEventListener("click", () => {
+  showScreen("welcomeScreen");
+  if (selectedLocation) {
+    $("city").value = selectedLocation.city;
+    $("state").value = selectedLocation.state;
+    $("country").value = selectedLocation.country;
+    $("zip").value = selectedLocation.zip;
   }
+});
 
-  const search = document.getElementById("venueSearch").value
-    .trim()
-    .toLowerCase();
+function ownerContact() {
+  window.location.href = "tel:7099847330";
+}
 
-  const city = appState.location.city.toLowerCase();
+$("listPropertyButton").addEventListener("click", ownerContact);
+$("ownerBannerButton").addEventListener("click", ownerContact);
 
-  const filtered = sampleVenues.filter(venue => {
-    const categoryMatch =
-      activeCategory === "All" || venue.category === activeCategory;
+async function loadPublicVenues() {
+  const grid = $("venueGrid");
+  grid.innerHTML = '<p class="muted">Loading places…</p>';
 
-    const searchMatch =
-      !search ||
-      venue.name.toLowerCase().includes(search) ||
-      venue.category.toLowerCase().includes(search) ||
-      venue.city.toLowerCase().includes(search);
+  try {
+    const q = query(
+      collection(db, "venues"),
+      where("status", "==", "approved")
+    );
 
-    const locationMatch = venue.city.toLowerCase() === city;
+    const snapshot = await getDocs(q);
+    venues = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    renderVenues();
+  } catch (error) {
+    console.error(error);
+    grid.innerHTML = '<p class="muted">Unable to load places. Please try again later.</p>';
+  }
+}
 
-    return categoryMatch && searchMatch && locationMatch;
+function renderVenues() {
+  const search = clean($("venueSearch").value).toLowerCase();
+
+  const filtered = venues.filter(venue => {
+    const cityMatch = locationMatches(venue);
+    const categoryMatch = currentFilter === "All" || venue.category === currentFilter;
+    const textMatch = [
+      venue.name, venue.category, venue.city, venue.address
+    ].some(value => clean(value).toLowerCase().includes(search));
+
+    return cityMatch && categoryMatch && textMatch;
   });
 
-  venueGrid.innerHTML = "";
+  $("resultCount").textContent = `${filtered.length} places`;
+  $("emptyState").classList.toggle("hidden", filtered.length > 0);
 
-  document.getElementById("resultCount").textContent =
-    `${filtered.length} sample places`;
+  $("venueGrid").innerHTML = filtered.map(venue => `
+    <article class="venue-card" data-id="${escapeHTML(venue.id)}" tabindex="0">
+      <img src="${escapeHTML(venue.imageUrl)}" alt="${escapeHTML(venue.name)}" loading="lazy">
+      <div class="venue-card-body">
+        <span class="type-tag">${escapeHTML(venue.category)}</span>
+        <h3>${escapeHTML(venue.name)}</h3>
+        <p>⌖ ${escapeHTML(venue.city)}, ${escapeHTML(venue.state)}</p>
+        <p>${escapeHTML(venue.address)}</p>
+      </div>
+    </article>
+  `).join("");
 
-  document.getElementById("emptyState").classList.toggle(
-    "hidden",
-    filtered.length !== 0
-  );
-
-  filtered.forEach(venue => {
-    const card = document.createElement("article");
-    card.className = "venue-card";
-
-    const photo = document.createElement("div");
-    photo.className = "venue-photo";
-    photo.style.backgroundImage = `url("${venue.image}")`;
-
-    const tag = document.createElement("span");
-    tag.className = "venue-tag";
-    tag.textContent = venue.category.toUpperCase();
-    photo.appendChild(tag);
-
-    const info = document.createElement("div");
-    info.className = "venue-info";
-
-    const place = document.createElement("span");
-    place.className = "venue-location";
-    place.textContent = venue.city;
-
-    const title = document.createElement("h3");
-    title.textContent = venue.name;
-
-    const description = document.createElement("p");
-    description.textContent = venue.description;
-
-    const button = document.createElement("button");
-    button.textContent = "View Details →";
-    button.addEventListener("click", () => {
-      appState.selectedVenue = venue.id;
-      showScreen("details");
+  document.querySelectorAll(".venue-card").forEach(card => {
+    const open = () => openVenue(card.dataset.id);
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter") open();
     });
-
-    info.append(place, title, description, button);
-    card.append(photo, info);
-    venueGrid.appendChild(card);
   });
 }
 
-document.getElementById("searchVenues").addEventListener("click", renderVenues);
-
-document.getElementById("venueSearch").addEventListener("keydown", event => {
-  if (event.key === "Enter") renderVenues();
-});
-
 document.querySelectorAll(".category").forEach(button => {
   button.addEventListener("click", () => {
-    activeCategory = button.dataset.filter;
-
-    document.querySelectorAll(".category").forEach(item => {
-      item.classList.toggle("active", item === button);
-    });
-
+    currentFilter = button.dataset.filter;
+    document.querySelectorAll(".category").forEach(item =>
+      item.classList.toggle("active", item === button)
+    );
     renderVenues();
   });
 });
 
-document.getElementById("changeLocation").addEventListener("click", () => {
-  if (appState.location) {
-    document.getElementById("city").value = appState.location.city;
-    document.getElementById("state").value = appState.location.state;
-    document.getElementById("country").value = appState.location.country;
-    document.getElementById("zip").value = appState.location.zip;
-  }
+$("venueSearch").addEventListener("input", renderVenues);
+$("searchVenues").addEventListener("click", renderVenues);
 
-  showScreen("welcome");
+async function openVenue(id) {
+  selectedVenue = venues.find(venue => venue.id === id);
+  if (!selectedVenue) return;
+
+  const venue = selectedVenue;
+
+  $("venueDetails").innerHTML = `
+    <img class="details-image" src="${escapeHTML(venue.imageUrl)}" alt="${escapeHTML(venue.name)}">
+    <div class="details-content">
+      <span class="type-tag">${escapeHTML(venue.category)}</span>
+      <h1>${escapeHTML(venue.name)}</h1>
+      <div class="details-meta">
+        <span>⌖ ${escapeHTML(venue.city)}, ${escapeHTML(venue.state)}</span>
+        <span>PIN: ${escapeHTML(venue.zip)}</span>
+      </div>
+      <p>${escapeHTML(venue.address)}</p>
+      <p>${escapeHTML(venue.description)}</p>
+      <div class="booking-card">
+        <h2>Interested in this place?</h2>
+        <p>Send an enquiry directly. No customer account required.</p>
+        <form id="bookingForm">
+          <div class="field">
+            <label for="customerName">YOUR NAME</label>
+            <input id="customerName" required maxlength="80">
+          </div>
+          <div class="field">
+            <label for="customerPhone">PHONE NUMBER</label>
+            <input id="customerPhone" required maxlength="15" inputmode="tel">
+          </div>
+          <div class="field">
+            <label for="bookingDate">PREFERRED DATE</label>
+            <input id="bookingDate" type="date" required>
+          </div>
+          <div class="field">
+            <label for="bookingMessage">MESSAGE (OPTIONAL)</label>
+            <textarea id="bookingMessage" rows="3" maxlength="500"></textarea>
+          </div>
+          <button class="primary-button full-button" type="submit">Send enquiry</button>
+          <p id="bookingMessageStatus" class="status-message" role="status"></p>
+        </form>
+      </div>
+    </div>
+  `;
+
+  $("bookingForm").addEventListener("submit", submitBooking);
+  showScreen("detailsScreen");
+}
+
+$("backToDashboard").addEventListener("click", () => showScreen("dashboardScreen"));
+
+async function submitBooking(event) {
+  event.preventDefault();
+  const venue = selectedVenue;
+  if (!venue) return;
+
+  const customerName = clean($("customerName").value);
+  const customerPhone = clean($("customerPhone").value);
+  const bookingDate = $("bookingDate").value;
+  const message = clean($("bookingMessage").value);
+
+  if (!customerName || !customerPhone || !bookingDate) return;
+
+  try {
+    await addDoc(collection(db, "bookings"), {
+      venueId: venue.id,
+      venueName: venue.name,
+      ownerId: venue.ownerId,
+      customerName,
+      customerPhone,
+      bookingDate,
+      message,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    showMessage("bookingMessageStatus", "Enquiry submitted successfully. The venue owner can contact you.");
+    $("bookingForm").reset();
+  } catch (error) {
+    console.error(error);
+    showMessage("bookingMessageStatus", "Could not submit enquiry. Please try again.", true);
+  }
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  $("authHeading").textContent = mode === "login" ? "Owner login" : "Create owner account";
+  $("ownerName").classList.toggle("hidden", mode === "login");
+  $("ownerName").required = mode === "signup";
+  $("ownerPassword").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("ownerAuthSubmit").textContent = mode === "login" ? "Login" : "Create account";
+  $("showOwnerLogin").classList.toggle("active", mode === "login");
+  $("showOwnerSignup").classList.toggle("active", mode === "signup");
+  showMessage("authMessage", "");
+}
+
+$("ownerLoginButton").addEventListener("click", () => {
+  setAuthMode("login");
+  showScreen("ownerAuthScreen", false);
 });
 
-function renderDetails() {
-  const venue = sampleVenues.find(
-    item => item.id === appState.selectedVenue
-  );
+$("ownerPortalButton").addEventListener("click", async () => {
+  if (currentUser) await showOwnerDashboard();
+});
 
-  if (!venue) {
-    showScreen("dashboard");
+$("showOwnerLogin").addEventListener("click", () => setAuthMode("login"));
+$("showOwnerSignup").addEventListener("click", () => setAuthMode("signup"));
+$("authBack").addEventListener("click", showPublicHome);
+
+$("ownerAuthForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = clean($("ownerEmail").value);
+  const password = $("ownerPassword").value;
+
+  try {
+    if (authMode === "signup") {
+      const name = clean($("ownerName").value);
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+
+      await addDoc(collection(db, "users"), {
+        uid: result.user.uid,
+        name,
+        email,
+        role: "owner",
+        createdAt: serverTimestamp()
+      });
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (error) {
+    console.error(error);
+    showMessage("authMessage", error.message, true);
+  }
+});
+
+async function showOwnerDashboard() {
+  if (!currentUser || isAdmin) return;
+  $("ownerEmailLabel").textContent = currentUser.email || "";
+  showScreen("ownerDashboardScreen");
+  await Promise.all([loadOwnerVenues(), loadOwnerBookings()]);
+}
+
+async function loadOwnerVenues() {
+  const container = $("ownerVenues");
+  container.textContent = "Loading…";
+
+  try {
+    const q = query(collection(db, "venues"), where("ownerId", "==", currentUser.uid));
+    const snapshot = await getDocs(q);
+    ownerVenueCache = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+
+    container.innerHTML = ownerVenueCache.length ? ownerVenueCache.map(venue => `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(venue.name)}</strong>
+          <p>${escapeHTML(venue.city)} · ${escapeHTML(venue.status)}</p>
+        </div>
+        <div class="data-actions">
+          <button class="small-button danger" data-delete-venue="${escapeHTML(venue.id)}">Delete</button>
+        </div>
+      </div>
+    `).join("") : '<p class="muted">No properties added yet.</p>';
+
+    container.querySelectorAll("[data-delete-venue]").forEach(button => {
+      button.addEventListener("click", () => deleteOwnerVenue(button.dataset.deleteVenue));
+    });
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Unable to load properties.";
+  }
+}
+
+async function deleteOwnerVenue(id) {
+  if (!confirm("Delete this property listing?")) return;
+
+  const venue = ownerVenueCache.find(item => item.id === id);
+  if (!venue || venue.ownerId !== currentUser.uid) return;
+
+  try {
+    await deleteDoc(doc(db, "venues", id));
+    await loadOwnerVenues();
+    await loadPublicVenues();
+  } catch (error) {
+    console.error(error);
+    alert("Unable to delete this listing.");
+  }
+}
+
+$("venueForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser || isAdmin) return;
+
+  const file = $("venueImage").files[0];
+  if (!file || !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+    showMessage("venueFormMessage", "Select a valid image under 5 MB.", true);
     return;
   }
 
-  const container = document.getElementById("venueDetails");
-  container.innerHTML = "";
+  const submit = $("venueForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
 
-  const card = document.createElement("article");
-  card.className = "details-card";
+  try {
+    const venueRef = doc(collection(db, "venues"));
+    const imageRef = ref(storage, `venues/${currentUser.uid}/${venueRef.id}`);
+    await uploadBytes(imageRef, file, { contentType: file.type });
+    const imageUrl = await getDownloadURL(imageRef);
 
-  const photo = document.createElement("div");
-  photo.className = "details-photo";
-  photo.style.backgroundImage = `url("${venue.image}")`;
+    await addDoc(collection(db, "venues"), {
+      name: clean($("venueName").value),
+      category: $("venueCategory").value,
+      phone: clean($("venuePhone").value),
+      city: clean($("venueCity").value),
+      state: clean($("venueState").value),
+      zip: clean($("venuePin").value),
+      address: clean($("venueAddress").value),
+      description: clean($("venueDescription").value),
+      imageUrl,
+      imagePath: imageRef.fullPath,
+      ownerId: currentUser.uid,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
 
-  const content = document.createElement("div");
-  content.className = "details-content";
-
-  const category = document.createElement("span");
-  category.className = "eyebrow";
-  category.textContent = venue.category.toUpperCase();
-
-  const title = document.createElement("h1");
-  title.textContent = venue.name;
-
-  const location = document.createElement("p");
-  location.textContent =
-    `${venue.city}, ${appState.location.state}, ${appState.location.country}`;
-
-  const description = document.createElement("p");
-  description.textContent = venue.description;
-
-  const disclaimer = document.createElement("div");
-  disclaimer.className = "demo-disclaimer";
-  disclaimer.textContent =
-    "Demo listing only. This is not a verified property and bookings are not available yet.";
-
-  const button = document.createElement("button");
-  button.className = "primary-button";
-  button.textContent = "Booking feature coming soon";
-
-  content.append(category, title, location, description, disclaimer, button);
-  card.append(photo, content);
-  container.appendChild(card);
-}
-
-document.getElementById("backToDashboard").addEventListener("click", () => {
-  showScreen("dashboard");
+    $("venueForm").reset();
+    showMessage("venueFormMessage", "Property submitted for admin review.");
+    await loadOwnerVenues();
+  } catch (error) {
+    console.error(error);
+    showMessage("venueFormMessage", "Unable to submit property: " + error.message, true);
+  } finally {
+    submit.disabled = false;
+  }
 });
 
-function startApp() {
-  loadState();
+async function loadOwnerBookings() {
+  const container = $("ownerBookings");
+  container.textContent = "Loading…";
 
-  if (appState.location) {
-    updateLocationDisplay();
+  try {
+    const q = query(collection(db, "bookings"), where("ownerId", "==", currentUser.uid));
+    const snapshot = await getDocs(q);
+    const bookings = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
 
-    if (appState.screen === "details" && appState.selectedVenue) {
-      showScreen("details");
-    } else if (appState.screen === "dashboard" || appState.screen === "details") {
-      showScreen("dashboard");
-    } else {
-      showScreen("welcome");
-    }
-  } else {
-    showScreen("welcome");
+    container.innerHTML = bookings.length ? bookings.map(booking => `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(booking.customerName)}</strong>
+          <p>${escapeHTML(booking.venueName)} · ${escapeHTML(booking.bookingDate)}</p>
+          <p>${escapeHTML(booking.customerPhone)} · ${escapeHTML(booking.status)}</p>
+          <p>${escapeHTML(booking.message || "")}</p>
+        </div>
+        <div class="data-actions">
+          <button class="small-button success" data-booking-status="${escapeHTML(booking.id)}" data-status="contacted">Mark contacted</button>
+        </div>
+      </div>
+    `).join("") : '<p class="muted">No enquiries yet.</p>';
+
+    container.querySelectorAll("[data-booking-status]").forEach(button => {
+      button.addEventListener("click", async () => {
+        try {
+          await updateDoc(doc(db, "bookings", button.dataset.bookingStatus), {
+            status: button.dataset.status
+          });
+          await loadOwnerBookings();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+    });
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Unable to load enquiries.";
   }
 }
 
-startApp();
+$("ownerLogout").addEventListener("click", () => signOut(auth));
+
+$("adminLoginButton").addEventListener("click", () => {
+  showScreen("adminAuthScreen", false);
+});
+
+$("adminAuthBack").addEventListener("click", showPublicHome);
+
+$("adminAuthForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  try {
+    const result = await signInWithEmailAndPassword(
+      auth,
+      clean($("adminEmail").value),
+      $("adminPassword").value
+    );
+
+    const token = await getIdTokenResult(result.user, true);
+
+    if (token.claims.admin !== true) {
+      await signOut(auth);
+      showMessage("adminAuthMessage", "This account is not authorised as an AVIO admin.", true);
+      return;
+    }
+
+    isAdmin = true;
+    await showAdminDashboard();
+  } catch (error) {
+    console.error(error);
+    showMessage("adminAuthMessage", "Admin login failed. Check your credentials and permissions.", true);
+  }
+});
+
+async function showAdminDashboard() {
+  if (!currentUser || !isAdmin) return;
+  showScreen("adminDashboardScreen");
+  await Promise.all([loadAdminPendingVenues(), loadAdminBookings()]);
+}
+
+async function loadAdminPendingVenues() {
+  const container = $("adminPendingVenues");
+  container.textContent = "Loading…";
+
+  try {
+    const q = query(collection(db, "venues"), where("status", "==", "pending"));
+    const snapshot = await getDocs(q);
+    const pending = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+
+    container.innerHTML = pending.length ? pending.map(venue => `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(venue.name)}</strong>
+          <p>${escapeHTML(venue.category)} · ${escapeHTML(venue.city)}</p>
+          <p>${escapeHTML(venue.address)}</p>
+        </div>
+        <div class="data-actions">
+          <button class="small-button success" data-approve="${escapeHTML(venue.id)}">Approve</button>
+          <button class="small-button danger" data-reject="${escapeHTML(venue.id)}">Reject</button>
+        </div>
+      </div>
+    `).join("") : '<p class="muted">No pending listings.</p>';
+
+    container.querySelectorAll("[data-approve]").forEach(button => {
+      button.addEventListener("click", () => moderateVenue(button.dataset.approve, "approved"));
+    });
+    container.querySelectorAll("[data-reject]").forEach(button => {
+      button.addEventListener("click", () => moderateVenue(button.dataset.reject, "rejected"));
+    });
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Unable to load pending venues.";
+  }
+}
+
+async function moderateVenue(id, status) {
+  try {
+    await updateDoc(doc(db, "venues", id), { status });
+    await loadAdminPendingVenues();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function loadAdminBookings() {
+  const container = $("adminBookings");
+  container.textContent = "Loading…";
+
+  try {
+    const snapshot = await getDocs(collection(db, "bookings"));
+    const bookings = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+
+    container.innerHTML = bookings.length ? bookings.map(booking => `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(booking.customerName)}</strong>
+          <p>${escapeHTML(booking.venueName)} · ${escapeHTML(booking.bookingDate)}</p>
+          <p>${escapeHTML(booking.customerPhone)} · ${escapeHTML(booking.status)}</p>
+        </div>
+        <span class="type-tag">${escapeHTML(booking.status)}</span>
+      </div>
+    `).join("") : '<p class="muted">No booking enquiries.</p>';
+  } catch (error) {
+    console.error(error);
+    container.textContent = "Unable to load booking enquiries.";
+  }
+}
+
+$("adminLogout").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  isAdmin = false;
+
+  $("ownerLoginButton").classList.toggle("hidden", !!user);
+  $("ownerPortalButton").classList.toggle("hidden", !user);
+
+  if (!user) {
+    if (currentScreen === "ownerDashboardScreen" || currentScreen === "adminDashboardScreen") {
+      showPublicHome();
+    }
+    return;
+  }
+
+  try {
+    const token = await getIdTokenResult(user, true);
+    isAdmin = token.claims.admin === true;
+
+    if (currentScree
