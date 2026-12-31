@@ -8,140 +8,306 @@
   <title>AVIO — Find Your Place</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <header class="navbar">
-    <a href="#welcome" class="brand">
-      <img src="avio.png" alt="AVIO logo">
-    </a>
+<header class="navbar">
+  <div class="nav-right">
     <span class="header-location" id="headerLocation"></span>
-  </header>
+    <button class="nav-text-button hidden" id="ownerPortalButton" type="button">Owner portal</button>
+    <button class="nav-text-button" id="ownerLoginButton" type="button">Owner login</button>
+  </div>
+</header>
 
-  <main>
+<main>
 
-    <!-- LOCATION SCREEN -->
-    <section class="screen welcome-screen" id="welcomeScreen">
-      <div class="welcome-content">
-        <span class="eyebrow">WELCOME TO AVIO</span>
-        <h1>Find your perfect<br><span>place to stay.</span></h1>
-        <p class="intro">Discover hotels, wedding venues and celebration spaces around you.</p>
+<section class="screen welcome-screen" id="welcomeScreen">
+  <div class="welcome-content">
+    <span class="eyebrow">WELCOME TO AVIO</span>
+    <h1>Find your perfect<br><span>place to stay.</span></h1>
+    <p class="intro">Discover hotels, wedding venues and celebration spaces around you.</p>
 
-        <div class="location-panel">
-          <div class="panel-heading">
-            <div>
-              <span class="eyebrow">YOUR DESTINATION</span>
-              <h2>Where are you looking?</h2>
-            </div>
-            <span class="location-icon">⌖</span>
+    <div class="location-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">YOUR DESTINATION</span>
+          <h2>Where are you looking?</h2>
+        </div>
+        <span class="location-icon">⌖</span>
+      </div>
+
+      <form id="locationForm">
+        <div class="field">
+          <label for="city">CITY</label>
+          <input id="city" name="city" placeholder="Enter your city" required>
+        </div>
+
+        <div class="two-fields">
+          <div class="field">
+            <label for="state">STATE</label>
+            <input id="state" name="state" placeholder="State" required>
+          </div>
+          <div class="field">
+            <label for="country">COUNTRY</label>
+            <input id="country" name="country" value="India" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="zip">ZIP / PIN CODE</label>
+          <input id="zip" name="zip" inputmode="numeric" maxlength="10" placeholder="Enter PIN code" required>
+        </div>
+
+        <button class="primary-button" type="submit">Explore Places <span>→</span></button>
+      </form>
+    </div>
+
+    <div class="owner-prompt">
+      <div>
+        <strong>Own a hotel or venue?</strong>
+        <p>Get discovered by customers on AVIO.</p>
+      </div>
+      <button class="owner-button" id="listPropertyButton" type="button">List Your Property ↗</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen dashboard-screen hidden" id="dashboardScreen">
+  <div class="dashboard-heading">
+    <div>
+      <span class="eyebrow">EXPLORE YOUR DESTINATION</span>
+      <h1>Find your <span>place.</span></h1>
+      <p id="dashboardLocation"></p>
+    </div>
+    <button class="change-location" id="changeLocation" type="button">Change location</button>
+  </div>
+
+  <div class="search-panel">
+    <input id="venueSearch" type="search" placeholder="Search hotels, venues or places...">
+    <button id="searchVenues" type="button">Search</button>
+  </div>
+
+  <div class="category-section">
+    <div class="section-heading"><h2>Explore categories</h2></div>
+    <div class="category-list">
+      <button class="category active" data-filter="All" type="button">All places</button>
+      <button class="category" data-filter="Hotel" type="button">Hotels</button>
+      <button class="category" data-filter="Wedding Venue" type="button">Wedding venues</button>
+      <button class="category" data-filter="Party Hall" type="button">Party halls</button>
+    </div>
+  </div>
+
+  <div class="section-heading listing-heading">
+    <div>
+      <span class="eyebrow">DISCOVER AROUND YOU</span>
+      <h2>Places to explore</h2>
+    </div>
+    <span id="resultCount">0 places</span>
+  </div>
+
+  <div class="venue-grid" id="venueGrid"></div>
+
+  <div class="empty-state hidden" id="emptyState">
+    <h3>No approved places found</h3>
+    <p>Try another city or check back later.</p>
+  </div>
+
+  <div class="owner-banner">
+    <div>
+      <span class="eyebrow">PROPERTY OWNERS</span>
+      <h2>Make your property discoverable.</h2>
+      <p>List your hotel or venue on AVIO.</p>
+    </div>
+    <button class="primary-button" id="ownerBannerButton" type="button">List Your Property ↗</button>
+  </div>
+</section>
+
+<section class="screen details-screen hidden" id="detailsScreen">
+  <button class="back-button" id="backToDashboard" type="button">← Back to places</button>
+  <div id="venueDetails"></div>
+</section>
+
+<section class="screen account-screen hidden" id="ownerAuthScreen">
+  <div class="account-card">
+    <button class="back-button" id="authBack" type="button">← Back to AVIO</button>
+    <span class="eyebrow">AVIO PARTNER ACCESS</span>
+    <h1 id="authHeading">Owner login</h1>
+    <p class="account-subtitle">Sign in to manage your own hotel or venue listing.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="showOwnerLogin" type="button">Login</button>
+      <button class="auth-tab" id="showOwnerSignup" type="button">Create owner account</button>
+    </div>
+
+    <form id="ownerAuthForm">
+      <div class="field">
+        <label for="ownerName">FULL NAME</label>
+        <input id="ownerName" autocomplete="name" placeholder="Your name" required>
+      </div>
+      <div class="field">
+        <label for="ownerEmail">EMAIL</label>
+        <input id="ownerEmail" type="email" autocomplete="email" placeholder="name@example.com" required>
+      </div>
+      <div class="field">
+        <label for="ownerPassword">PASSWORD</label>
+        <input id="ownerPassword" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
+      </div>
+      <button class="primary-button full-button" id="ownerAuthSubmit" type="submit">Login</button>
+    </form>
+
+    <p class="status-message" id="authMessage" role="status"></p>
+    <p class="small-note">Customer accounts are not required. Customers can browse and send booking requests directly.</p>
+  </div>
+</section>
+
+<section class="screen account-screen hidden" id="ownerDashboardScreen">
+  <div class="portal-wrap">
+    <div class="portal-heading">
+      <div>
+        <span class="eyebrow">AVIO PARTNER PORTAL</span>
+        <h1>Owner dashboard</h1>
+        <p id="ownerEmailLabel"></p>
+      </div>
+      <button class="outline-button" id="ownerLogout" type="button">Log out</button>
+    </div>
+
+    <div class="portal-grid">
+      <div class="portal-card">
+        <h2>Add a property</h2>
+        <p class="muted">New listings are reviewed before appearing publicly.</p>
+
+        <form id="venueForm">
+          <div class="field">
+            <label for="venueName">PROPERTY NAME</label>
+            <input id="venueName" required maxlength="90" placeholder="Hotel / venue name">
           </div>
 
-          <form id="locationForm">
+          <div class="two-fields">
             <div class="field">
-              <label for="city">CITY</label>
-              <input id="city" name="city" placeholder="Enter your city" required>
+              <label for="venueCategory">CATEGORY</label>
+              <select id="venueCategory" required>
+                <option value="Hotel">Hotel</option>
+                <option value="Wedding Venue">Wedding Venue</option>
+                <option value="Party Hall">Party Hall</option>
+              </select>
             </div>
-
-            <div class="two-fields">
-              <div class="field">
-                <label for="state">STATE</label>
-                <input id="state" name="state" placeholder="State" required>
-              </div>
-              <div class="field">
-                <label for="country">COUNTRY</label>
-                <input id="country" name="country" value="India" required>
-              </div>
-            </div>
-
             <div class="field">
-              <label for="zip">ZIP / PIN CODE</label>
-              <input id="zip" name="zip" inputmode="numeric" maxlength="10" placeholder="Enter PIN code" required>
+              <label for="venuePhone">CONTACT PHONE</label>
+              <input id="venuePhone" required inputmode="tel" maxlength="15" placeholder="Contact number">
             </div>
-
-            <button class="primary-button" type="submit">Explore Places <span>→</span></button>
-          </form>
-        </div>
-
-        <div class="owner-prompt">
-          <div>
-            <strong>Own a hotel or venue?</strong>
-            <p>Get discovered by customers on AVIO.</p>
           </div>
-          <a class="owner-button" href="tel:7099847330">List Your Property ↗</a>
+
+          <div class="field">
+            <label for="venueCity">CITY</label>
+            <input id="venueCity" required placeholder="City">
+          </div>
+
+          <div class="two-fields">
+            <div class="field">
+              <label for="venueState">STATE</label>
+              <input id="venueState" required placeholder="State">
+            </div>
+            <div class="field">
+              <label for="venuePin">PIN CODE</label>
+              <input id="venuePin" required inputmode="numeric" maxlength="10" placeholder="PIN code">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="venueAddress">FULL ADDRESS</label>
+            <input id="venueAddress" required maxlength="220" placeholder="Street / area / landmark">
+          </div>
+
+          <div class="field">
+            <label for="venueDescription">DESCRIPTION</label>
+            <textarea id="venueDescription" required maxlength="700" rows="4" placeholder="Describe your property"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="venueImage">PROPERTY PHOTO</label>
+            <input id="venueImage" type="file" accept="image/*" required>
+            <small class="field-help">One image, maximum 5 MB.</small>
+          </div>
+
+          <button class="primary-button full-button" type="submit">Submit for review</button>
+        </form>
+        <p class="status-message" id="venueFormMessage" role="status"></p>
+      </div>
+
+      <div class="portal-card">
+        <h2>Your properties</h2>
+        <div id="ownerVenues" class="stack-list">
+          <p class="muted">Loading your properties…</p>
         </div>
       </div>
-    </section>
 
-    <!-- CUSTOMER DASHBOARD -->
-    <section class="screen dashboard-screen hidden" id="dashboardScreen">
-      <div class="dashboard-heading">
-        <div>
-          <span class="eyebrow">EXPLORE YOUR DESTINATION</span>
-          <h1>Find your <span>place.</span></h1>
-          <p id="dashboardLocation"></p>
-        </div>
-        <button class="change-location" id="changeLocation">Change location</button>
-      </div>
-
-      <div class="search-panel">
-        <input id="venueSearch" type="search" placeholder="Search hotels, venues or places...">
-        <button id="searchVenues">Search</button>
-      </div>
-
-      <div class="category-section">
-        <div class="section-heading">
-          <h2>Explore categories</h2>
-        </div>
-        <div class="category-list">
-          <button class="category active" data-filter="All">All places</button>
-          <button class="category" data-filter="Hotel">Hotels</button>
-          <button class="category" data-filter="Wedding Venue">Wedding venues</button>
-          <button class="category" data-filter="Party Hall">Party halls</button>
+      <div class="portal-card wide-card">
+        <h2>Booking enquiries</h2>
+        <p class="muted">Customer requests for your approved properties appear here.</p>
+        <div id="ownerBookings" class="stack-list">
+          <p class="muted">Loading enquiries…</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
 
-      <div class="section-heading listing-heading">
-        <div>
-          <span class="eyebrow">DISCOVER AROUND YOU</span>
-          <h2>Places to explore</h2>
-        </div>
-        <span id="resultCount">0 places</span>
+<section class="screen account-screen hidden" id="adminAuthScreen">
+  <div class="account-card">
+    <button class="back-button" id="adminAuthBack" type="button">← Back to AVIO</button>
+    <span class="eyebrow">RESTRICTED ACCESS</span>
+    <h1>Admin login</h1>
+    <p class="account-subtitle">Authorised AVIO administrator only.</p>
+
+    <form id="adminAuthForm">
+      <div class="field">
+        <label for="adminEmail">ADMIN EMAIL</label>
+        <input id="adminEmail" type="email" autocomplete="username" required>
       </div>
-
-      <div class="venue-grid" id="venueGrid"></div>
-
-      <div class="empty-state hidden" id="emptyState">
-        <h3>No matching places found</h3>
-        <p>Try another search or category.</p>
+      <div class="field">
+        <label for="adminPassword">PASSWORD</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required>
       </div>
+      <button class="primary-button full-button" type="submit">Sign in</button>
+    </form>
+    <p class="status-message" id="adminAuthMessage" role="status"></p>
+  </div>
+</section>
 
-      <div class="owner-banner">
-        <div>
-          <span class="eyebrow">PROPERTY OWNERS</span>
-          <h2>Make your property discoverable.</h2>
-          <p>Connect with AVIO to list your hotel or venue.</p>
-        </div>
-        <a href="tel:7099847330" class="primary-button">List Your Property ↗</a>
+<section class="screen account-screen hidden" id="adminDashboardScreen">
+  <div class="portal-wrap">
+    <div class="portal-heading">
+      <div>
+        <span class="eyebrow">PRIVATE CONTROL PANEL</span>
+        <h1>AVIO Admin</h1>
+        <p>Manage venue approvals and booking enquiries.</p>
       </div>
-    </section>
+      <button class="outline-button" id="adminLogout" type="button">Log out</button>
+    </div>
 
-    <!-- VENUE DETAILS SCREEN -->
-    <section class="screen details-screen hidden" id="detailsScreen">
-      <button class="back-button" id="backToDashboard">← Back to places</button>
-      <div id="venueDetails"></div>
-    </section>
+    <div class="portal-grid">
+      <div class="portal-card wide-card">
+        <h2>Pending venue approvals</h2>
+        <div id="adminPendingVenues" class="stack-list">Loading…</div>
+      </div>
+      <div class="portal-card wide-card">
+        <h2>All booking enquiries</h2>
+        <div id="adminBookings" class="stack-list">Loading…</div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  </main>
+</main>
 
-  <footer>
-    <a href="#welcome" class="footer-brand">
-      <img src="avio.png" alt="AVIO">
-    </a>
-    <p>Find Your Place.</p>
-    <small>© 2026 AVIO. All rights reserved.</small>
-  </footer>
+<footer>
+  <p>Find Your Place.</p>
+  <small>© 2026 AVIO. All rights reserved.</small>
+  <button class="footer-admin" id="adminLoginButton" type="button">Admin</button>
+</footer>
 
-  <script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
