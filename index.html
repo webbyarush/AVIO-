@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071426">
+  <title>AVIO — Find Your Place</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <header class="navbar">
+    <a class="logo" href="#">AVIO<span>.</span></a>
+
+    <nav>
+      <a href="#explore">Explore</a>
+      <a href="#categories">Categories</a>
+      <a href="#about">About</a>
+    </nav>
+
+    <a href="#explore" class="nav-button">Explore Places</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow">DISCOVER. EXPERIENCE. CELEBRATE.</span>
+        <h1>Find the perfect<br><span>place for every</span><br>moment.</h1>
+        <p>Discover hotels, wedding venues and beautiful spaces across India.</p>
+
+        <div class="search-box">
+          <div class="search-field">
+            <label>LOCATION</label>
+            <input id="locationInput" type="text" placeholder="Where are you going?">
+          </div>
+          <div class="search-field">
+            <label>PLACE TYPE</label>
+            <select id="categoryInput">
+              <option value="all">All places</option>
+              <option value="Hotel">Hotels</option>
+              <option value="Wedding Venue">Wedding venues</option>
+              <option value="Party Hall">Party halls</option>
+            </select>
+          </div>
+          <button id="searchButton">Search Places</button>
+        </div>
+      </div>
+      <div class="hero-decoration"></div>
+    </section>
+
+    <section class="categories section" id="categories">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">EXPLORE YOUR OPTIONS</span>
+          <h2>Find your kind of place.</h2>
+        </div>
+      </div>
+
+      <div class="category-grid">
+        <button class="category-card" data-category="Hotel">
+          <span>01</span>
+          <h3>Hotels</h3>
+          <p>Stay somewhere special.</p>
+        </button>
+
+        <button class="category-card" data-category="Wedding Venue">
+          <span>02</span>
+          <h3>Wedding Venues</h3>
+          <p>Make moments memorable.</p>
+        </button>
+
+        <button class="category-card" data-category="Party Hall">
+          <span>03</span>
+          <h3>Party Halls</h3>
+          <p>Celebrate your way.</p>
+        </button>
+      </div>
+    </section>
+
+    <section class="section explore" id="explore">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">DISCOVER PLACES</span>
+          <h2>Explore possibilities.</h2>
+        </div>
+        <span class="result-count" id="resultCount">3 places</span>
+      </div>
+
+      <div class="venue-grid" id="venueGrid">
+        <article class="venue-card" data-category="Hotel" data-location="Silchar">
+          <div class="venue-image hotel-image">
+            <span class="image-label">HOTEL</span>
+          </div>
+          <div class="venue-info">
+            <div class="venue-meta">Silchar, Assam</div>
+            <h3>Premium Hotel Stay</h3>
+            <p>Comfortable stays for your journey.</p>
+            <button class="venue-button" data-name="Premium Hotel Stay">View Details ↗</button>
+          </div>
+        </article>
+
+        <article class="venue-card" data-category="Wedding Venue" data-location="Guwahati">
+          <div class="venue-image wedding-image">
+            <span class="image-label">WEDDING VENUE</span>
+          </div>
+          <div class="venue-info">
+            <div class="venue-meta">Guwahati, Assam</div>
+            <h3>Grand Celebration Space</h3>
+            <p>A beautiful setting for special days.</p>
+            <button class="venue-button" data-name="Grand Celebration Space">View Details ↗</button>
+          </div>
+        </article>
+
+        <article class="venue-card" data-category="Party Hall" data-location="Shillong">
+          <div class="venue-image party-image">
+            <span class="image-label">PARTY HALL</span>
+          </div>
+          <div class="venue-info">
+            <div class="venue-meta">Shillong, Meghalaya</div>
+            <h3>Modern Party Space</h3>
+            <p>Bring your celebrations to life.</p>
+            <button class="venue-button" data-name="Modern Party Space">View Details ↗</button>
+          </div>
+        </article>
+      </div>
+
+      <p class="demo-note">Sample listings for website preview. Real venue listings coming soon.</p>
+    </section>
+
+    <section class="about-section" id="about">
+      <span class="eyebrow">ONE PLATFORM. MANY POSSIBILITIES.</span>
+      <h2>Your next destination<br>starts with AVIO.</h2>
+      <p>Discover a place, send a booking request and connect with the venue.</p>
+      <a href="#explore" class="light-button">Start Exploring ↗</a>
+    </section>
+  </main>
+
+  <footer>
+    <a class="logo" href="#">AVIO<span>.</span></a>
+    <p>Find Your Place.</p>
+    <small>© 2026 AVIO. All rights reserved.</small>
+  </footer>
+
+  <div class="modal" id="bookingModal">
+    <div class="modal-content">
+      <button class="close-modal" id="closeModal">×</button>
+      <span class="eyebrow">AVIO DISCOVERY</span>
+      <h2 id="modalTitle">Explore this place</h2>
+      <p>This is a sample listing. Booking requests will be available after the platform backend is connected.</p>
+      <button class="modal-action" id="modalOkay">Got it</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
